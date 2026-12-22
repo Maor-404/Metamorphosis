@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Metamorphosis (morph) — Runtime HUD</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="6" fill="#272727" stroke="#3A3A3A" stroke-width="1.5"></rect>
+            <rect x="6" y="7" width="16" height="3.5" rx="1.75" fill="#4ADE80"></rect>
+            <rect x="6" y="12.25" width="12.5" height="3.5" rx="1.75" fill="#60A5FA"></rect>
+            <rect x="6" y="17.5" width="8.5" height="3.5" rx="1.75" fill="#F59E0B"></rect>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>Metamorphosis</h1>
+            <span class="cli-tag">morph</span>
+          </div>
+          <p class="brand-subtitle">
+            <span id="header-model-id" class="mono">—</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span id="header-mode" class="mono">—</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span id="header-core" class="mono">awaiting status</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="ws-indicator" class="ws-pill ws-reconnecting" role="status" aria-live="polite">
+          <span class="ws-dot" aria-hidden="true"></span>
+          <span id="ws-label" class="mono">CONNECTING</span>
+        </div>
+        <a id="book-link" class="btn btn-book" href="/book">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M3 4.5A2.5 2.5 0 0 1 5.5 2H10v15H5.5A2.5 2.5 0 0 0 3 19.5V4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+            <path d="M17 4.5A2.5 2.5 0 0 0 14.5 2H10v15h4.5a2.5 2.5 0 0 1 2.5 2.5V4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+          </svg>
+          <span>Read the Free Book</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="warning-banner" class="warning-banner" role="alert" hidden>
+      <div class="warning-head">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+          <path d="M10 2.5 18 17H2L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+          <path d="M10 7.5v4.5M10 14.2v.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+        </svg>
+        <strong id="warning-title">Runtime Warnings</strong>
+      </div>
+      <ul id="warning-list" class="warning-list"></ul>
+    </section>
+
+    <section class="badge-grid" aria-label="Runtime status badges">
+      <div class="card badge-card">
+        <span class="badge-label">Active Runtime</span>
+        <div id="badge-runtime" class="badge-value">—</div>
+        <div id="badge-runtime-sub" class="badge-sub mono">awaiting telemetry</div>
+      </div>
+
+      <div class="card badge-card">
+        <span class="badge-label">Precision / FP4</span>
+        <div id="badge-fp4" class="badge-value">—</div>
+        <div id="badge-fp4-sub" class="badge-sub mono">recommended quant: —</div>
+      </div>
+
+      <div class="card badge-card">
+        <span class="badge-label">Experimental CUDA</span>
+        <div class="badge-pill-row">
+          <span id="badge-cuda-pill" class="status-pill status-neutral mono">—</span>
+        </div>
+        <div id="badge-cuda-sub" class="badge-sub">opt-in kernel bridge</div>
+      </div>
+
+      <div class="card badge-card">
+        <span class="badge-label">KV-Cache Quant</span>
+        <div id="badge-kv" class="badge-value mono">—</div>
+        <div id="badge-kv-sub" class="badge-sub mono">target context: —</div>
+      </div>
+    </section>
+
+    <section class="card section-card" aria-labelledby="tier-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="tier-heading">Live Memory Tier Allocation</h2>
+          <p id="tier-subtitle" class="card-subtitle mono">Waiting for tier solver telemetry</p>
+        </div>
+        <div class="tag-group">
+          <span id="tier-arch-tag" class="meta-tag mono">—</span>
+          <span id="tier-format-tag" class="meta-tag mono">—</span>
+          <span id="tier-mode-tag" class="meta-tag mono">—</span>
+        </div>
+      </div>
+
+      <div class="stacked-wrap">
+        <div class="stacked-bar" role="img" aria-label="Layer allocation across VRAM, Pinned RAM, and NVMe Stream">
+          <div id="stack-vram" class="stack-seg seg-vram"></div>
+          <div id="stack-ram" class="stack-seg seg-ram"></div>
+          <div id="stack-nvme" class="stack-seg seg-nvme"></div>
+        </div>
+        <div class="stacked-legend">
+          <span class="legend-item"><i class="swatch swatch-vram"></i>VRAM Hot <strong id="legend-vram" class="mono">0%</strong></span>
+          <span class="legend-item"><i class="swatch swatch-ram"></i>Pinned RAM Warm <strong id="legend-ram" class="mono">0%</strong></span>
+          <span class="legend-item"><i class="swatch swatch-nvme"></i>NVMe Stream Cold <strong id="legend-nvme" class="mono">0%</strong></span>
+          <span id="legend-layer-split" class="legend-right mono">— attn · — ssm</span>
+        </div>
+      </div>
+
+      <div class="tier-grid">
+        <div class="tier-box">
+          <div class="tier-box-top">
+            <span class="tier-name tier-name-vram">VRAM (Hot)</span>
+            <span id="tier-vram-layers" class="mono tier-layers">0/0 layers</span>
+          </div>
+          <div class="progress-track">
+            <div id="bar-vram" class="progress-fill fill-vram"></div>
+          </div>
+          <div class="tier-box-bottom mono">
+            <span id="tier-vram-bytes">0 B weights</span>
+            <span id="tier-vram-budget" class="muted">budget: 0 B</span>
+          </div>
+        </div>
+
+        <div class="tier-box">
+          <div class="tier-box-top">
+            <span class="tier-name tier-name-ram">Pinned RAM (Warm)</span>
+            <span id="tier-ram-layers" class="mono tier-layers">0/0 layers</span>
+          </div>
+          <div class="progress-track">
+            <div id="bar-ram" class="progress-fill fill-ram"></div>
+          </div>
+          <div class="tier-box-bottom mono">
+            <span id="tier-ram-bytes">0 B weights</span>
+            <span id="tier-ram-budget" class="muted">budget: 0 B</span>
+          </div>
+        </div>
+
+        <div class="tier-box">
+          <div class="tier-box-top">
+            <span class="tier-name tier-name-nvme">NVMe Stream (Cold)</span>
+            <span id="tier-nvme-layers" class="mono tier-layers">0/0 layers</span>
+          </div>
+          <div class="progress-track">
+            <div id="bar-nvme" class="progress-fill fill-nvme"></div>
+          </div>
+          <div class="tier-box-bottom mono">
+            <span id="tier-nvme-bytes">0 B weights</span>
+            <span id="tier-nvme-note" class="muted">no shard spill</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-cell">
+          <span class="stat-label">KV Cache</span>
+          <span id="mem-kv" class="stat-val mono">—</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">SSM State</span>
+          <span id="mem-ssm" class="stat-val mono">—</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Draft Reservation</span>
+          <span id="mem-draft" class="stat-val mono">—</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Recommended Quant</span>
+          <span id="mem-quant" class="stat-val mono">—</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Target Backend</span>
+          <span id="mem-backend" class="stat-val mono">—</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-grid" aria-label="Telemetry metrics">
+      <div class="card metric-card">
+        <div class="card-header compact">
+          <h2>Prefetch Hit Rate</h2>
+          <span class="meta-tag mono">ShardRingBuffer</span>
+        </div>
+        <div id="metric-hit-rate" class="metric-hero mono">N/A — no shard stream yet</div>
+        <div class="progress-track thin">
+          <div id="bar-hit-rate" class="progress-fill fill-ram"></div>
+        </div>
+        <p id="metric-hit-detail" class="metric-caption mono">No NVMe ring-buffer stream recorded yet.</p>
+      </div>
+
+      <div class="card metric-card">
+        <div class="card-header compact">
+          <h2>Measured Tokens/sec</h2>
+          <span class="meta-tag mono">live telemetry</span>
+        </div>
+        <div id="metric-tps" class="metric-hero mono">N/A — Probe Mode</div>
+        <p id="metric-tps-detail" class="metric-caption">Displays only real measured generation throughput; never estimated or fabricated.</p>
+      </div>
+
+      <div class="card hw-card">
+        <div class="card-header compact">
+          <h2>Hardware Summary</h2>
+          <span id="hw-probe-mode" class="meta-tag mono">—</span>
+        </div>
+        <dl class="kv-grid">
+          <div class="kv-row">
+            <dt>CPU</dt>
+            <dd id="hw-cpu" class="mono">—</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Cores</dt>
+            <dd id="hw-cores" class="mono">—</dd>
+          </div>
+          <div class="kv-row">
+            <dt>SIMD</dt>
+            <dd id="hw-simd" class="simd-row"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>System RAM</dt>
+            <dd id="hw-ram" class="mono">—</dd>
+          </div>
+          <div class="kv-row">
+            <dt>OS / Env</dt>
+            <dd id="hw-os" class="mono">—</dd>
+          </div>
+          <div class="kv-row">
+            <dt>GPU</dt>
+            <dd id="hw-gpu" class="mono">—</dd>
+          </div>
+          <div class="kv-row">
+            <dt>VRAM Free / Total</dt>
+            <dd id="hw-vram" class="mono">—</dd>
+          </div>
+          <div class="kv-row">
+            <dt>CUDA Compute Cap</dt>
+            <dd id="hw-cuda-cc" class="mono">—</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="card bench-card">
+        <div class="card-header compact">
+          <div>
+            <h2>Micro-Benchmark</h2>
+            <p class="card-subtitle">Real local RAM copy &amp; sequential disk read</p>
+          </div>
+          <button id="run-bench-btn" class="btn btn-secondary" type="button">Run Benchmark</button>
+        </div>
+        <div class="bench-tiles">
+          <div class="bench-tile">
+            <span class="stat-label">RAM Copy</span>
+            <span id="bench-ram" class="bench-val mono">—</span>
+            <span id="bench-ram-sub" class="bench-sub mono">awaiting run</span>
+          </div>
+          <div class="bench-tile">
+            <span class="stat-label">Disk Seq Read</span>
+            <span id="bench-disk" class="bench-val mono">—</span>
+            <span id="bench-disk-sub" class="bench-sub mono">awaiting run</span>
+          </div>
+          <div class="bench-tile">
+            <span class="stat-label">Elapsed</span>
+            <span id="bench-elapsed" class="bench-val mono">—</span>
+            <span id="bench-elapsed-sub" class="bench-sub mono">total runtime</span>
+          </div>
+        </div>
+        <p id="bench-error" class="inline-error" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section class="card section-card" aria-labelledby="planner-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="planner-heading">Interactive Tier Plan Preview</h2>
+          <p class="card-subtitle">Query <code>POST /api/plan</code> against detected hardware without altering runtime unless applied.</p>
+        </div>
+        <div class="preset-group" aria-label="Model presets">
+          <button class="btn btn-chip" type="button" data-preset="8b-dense">8B Dense</button>
+          <button class="btn btn-chip" type="button" data-preset="30b-moe">30B MoE</button>
+          <button class="btn btn-chip" type="button" data-preset="30b-hybrid">30B Hybrid SSM</button>
+          <button class="btn btn-chip" type="button" data-preset="70b-dense">70B Dense</button>
+        </div>
+      </div>
+
+      <form id="plan-form" class="plan-form" novalidate>
+        <div class="form-grid">
+          <label class="field">
+            <span>Model Name</span>
+            <input id="plan-name" name="name" type="text" value="qwen3-30b-a3b" autocomplete="off">
+          </label>
+
+          <label class="field">
+            <span>Total Params (B)</span>
+            <input id="plan-total-params" name="total_params_b" type="number" min="0" step="0.5" value="30" required>
+          </label>
+
+          <label class="field">
+            <span>Layer Count</span>
+            <input id="plan-layer-count" name="layer_count" type="number" min="0" step="1" value="48" required>
+          </label>
+
+          <label class="field">
+            <span>Attention Layers <em class="field-opt">(blank = all)</em></span>
+            <input id="plan-attn-layers" name="attention_layer_count" type="number" min="0" step="1">
+          </label>
+
+          <label class="field">
+            <span>Architecture</span>
+            <select id="plan-arch" name="arch">
+              <option value="dense">dense</option>
+              <option value="moe" selected>moe</option>
+              <option value="hybrid-ssm-moe">hybrid-ssm-moe</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Active Params (B) <em class="field-opt">(optional)</em></span>
+            <input id="plan-active-params" name="active_params_b" type="number" min="0" step="0.5" value="3">
+          </label>
+
+          <label class="field">
+            <span>Format</span>
+            <select id="plan-format" name="format">
+              <option value="gguf" selected>gguf</option>
+              <option value="exl3">exl3</option>
+              <option value="mxfp4">mxfp4</option>
+              <option value="hf-transformers">hf-transformers</option>
+              <option value="hybrid-awq-gguf">hybrid-awq-gguf</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Mode</span>
+            <select id="plan-mode" name="mode">
+              <option value="max-speed">max-speed</option>
+              <option value="balanced" selected>balanced</option>
+              <option value="max-context">max-context</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Draft Model (MiB)</span>
+            <input id="plan-draft-mb" name="draft_model_mb" type="number" min="0" step="64" value="0">
+          </label>
+        </div>
+
+        <div class="plan-actions">
+          <div class="btn-pair">
+            <button id="preview-plan-btn" class="btn btn-secondary" type="submit" data-apply="false">Preview Plan</button>
+            <button id="apply-plan-btn" class="btn btn-primary" type="button" data-apply="true">Apply to Runtime</button>
+          </div>
+          <label class="checkbox-label">
+            <input id="plan-auto-preview" type="checkbox">
+            <span>Auto-preview on change</span>
+          </label>
+        </div>
+      </form>
+
+      <p id="plan-error" class="inline-error" role="alert" hidden></p>
+
+      <div id="plan-result" class="plan-result" hidden>
+        <div class="plan-result-head">
+          <div class="plan-result-title">
+            <span id="plan-result-badge" class="status-pill status-neutral mono">PREVIEW</span>
+            <strong id="plan-result-name" class="mono">—</strong>
+          </div>
+          <span id="plan-result-meta" class="mono muted">—</span>
+        </div>
+
+        <div class="stacked-bar compact-bar" aria-label="Previewed tier allocation bar">
+          <div id="preview-stack-vram" class="stack-seg seg-vram"></div>
+          <div id="preview-stack-ram" class="stack-seg seg-ram"></div>
+          <div id="preview-stack-nvme" class="stack-seg seg-nvme"></div>
+        </div>
+
+        <div id="plan-result-metrics" class="preview-metrics"></div>
+        <ul id="plan-result-warnings" class="warning-list preview-warnings" hidden></ul>
+      </div>
+    </section>
+
+    <section class="card section-card" aria-labelledby="adapters-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="adapters-heading">Runtime Adapter Availability Matrix</h2>
+          <p class="card-subtitle">Installed Python backend packages detected by <code>/api/status</code>.</p>
+        </div>
+        <span id="adapters-summary" class="meta-tag mono">—</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="adapter-table">
+          <thead>
+            <tr>
+              <th scope="col">Backend</th>
+              <th scope="col">Status</th>
+              <th scope="col">Supported Formats</th>
+              <th scope="col">Missing Packages</th>
+            </tr>
+          </thead>
+          <tbody id="adapters-tbody">
+            <tr>
+              <td colspan="4" class="empty-cell">Waiting for /api/status response…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-links mono">
+        <a href="/api/status">/api/status</a>
+        <a href="/v1/models">/v1/models</a>
+        <a href="/book">/book</a>
+      </div>
+      <div class="footer-meta mono">
+        <span id="footer-updated">Last update: —</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span>Retro Black HUD · zero external assets</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -11,7 +11,7 @@ from typing import Any
 import uuid
 
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
-from fastapi.responses import ORJSONResponse, StreamingResponse
+from fastapi.responses import ORJSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import orjson
 from pydantic import BaseModel, Field
@@ -604,6 +604,12 @@ def create_app(
             return
 
     if state.book_available():
+
+        @fastapi_app.get("/book", include_in_schema=False)
+        async def book_redirect() -> RedirectResponse:
+            """Redirect /book to /book/ so relative book assets resolve cleanly."""
+            return RedirectResponse(url="/book/", status_code=307)
+
         fastapi_app.mount(
             "/book",
             StaticFiles(directory=str(book_dir), html=True),

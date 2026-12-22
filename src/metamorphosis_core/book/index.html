@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI &amp; Generative LLMs for Idiots — Metamorphosis Offline Book</title>
+  <link rel="stylesheet" href="./book.css">
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <header class="mobile-topbar" aria-label="Book navigation bar">
+    <button type="button" class="menu-btn" id="menu-toggle" aria-expanded="false" aria-controls="sidebar">
+      Chapters
+    </button>
+    <span class="mobile-title">LLMs for Idiots</span>
+    <a class="icon-btn" href="/">HUD</a>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Chapter navigation">
+      <div class="brand-box">
+        <span class="brand-kicker">morph · offline book</span>
+        <h2 class="brand-name">AI &amp; Generative LLMs for Idiots</h2>
+        <p class="brand-sub">Zero jargon. Real math. Runs offline.</p>
+      </div>
+
+      <div class="sidebar-progress">
+        <div class="sidebar-progress-row">
+          <span>Reading progress</span>
+          <strong id="sidebar-progress-label">0 / 7 done</strong>
+        </div>
+        <div class="sidebar-progress-bar">
+          <div class="sidebar-progress-fill" id="sidebar-progress-fill"></div>
+        </div>
+      </div>
+
+      <nav class="chapter-nav" id="chapter-nav">
+        <div class="nav-label">Chapters</div>
+        <a class="nav-link active" href="#ch1" data-nav="ch1">
+          <span class="nav-dot" data-dot="ch1">1</span>
+          <span>What Even Is an LLM?</span>
+        </a>
+        <a class="nav-link" href="#ch2" data-nav="ch2">
+          <span class="nav-dot" data-dot="ch2">2</span>
+          <span>Params, MoE &amp; Hybrid Mamba</span>
+        </a>
+        <a class="nav-link" href="#ch3" data-nav="ch3">
+          <span class="nav-dot" data-dot="ch3">3</span>
+          <span>VRAM &amp; Out-Of-Memory</span>
+        </a>
+        <a class="nav-link" href="#ch4" data-nav="ch4">
+          <span class="nav-dot" data-dot="ch4">4</span>
+          <span>Quantization Like Pizza</span>
+        </a>
+        <a class="nav-link" href="#ch5" data-nav="ch5">
+          <span class="nav-dot" data-dot="ch5">5</span>
+          <span>KV-Cache &amp; Context</span>
+        </a>
+        <a class="nav-link" href="#ch6" data-nav="ch6">
+          <span class="nav-dot" data-dot="ch6">6</span>
+          <span>Unifying Engines &amp; CUDA</span>
+        </a>
+        <div class="nav-label">Check Yourself</div>
+        <a class="nav-link" href="#quiz" data-nav="quiz">
+          <span class="nav-dot" data-dot="quiz">Q</span>
+          <span>Self-Check Quiz</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="hud-link" href="/">← Back to Telemetry HUD</a>
+        <p class="sidebar-note">100% static · Zero external requests</p>
+      </div>
+    </aside>
+
+    <main class="content" id="top">
+      <div class="content-inner">
+        <section class="hero" aria-label="Introduction">
+          <div class="hero-badges">
+            <span class="badge badge-accent">Free &amp; Offline</span>
+            <span class="badge badge-green">6 Interactive Labs</span>
+            <span class="badge badge-violet">Retro Black #1F1F1F</span>
+            <span class="badge">Self-Check Quiz</span>
+          </div>
+          <h1>AI &amp; Generative LLMs for Idiots</h1>
+          <p class="hero-lead">
+            A playful, zero-pretension survival guide for normal humans who just want to know
+            how giant chat models actually work, why your GPU cries when you load a 30B model,
+            and how Metamorphosis (<code>morph</code>) squeezes big open-weight brains onto
+            consumer hardware — without magic, hype, or fake benchmarks.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#ch1">Start Chapter 1 →</a>
+            <a class="btn" href="#quiz">Jump to Quiz</a>
+            <a class="btn" href="/">Open Telemetry HUD</a>
+          </div>
+        </section>
+
+        <!-- Chapter 1 -->
+        <article class="chapter" id="ch1" data-section="ch1">
+          <header class="chapter-header">
+            <div>
+              <div class="chapter-kicker">Chapter 01</div>
+              <h2>What Even Is an LLM?</h2>
+            </div>
+            <div class="chapter-meta">
+              <button type="button" class="chapter-check-btn" data-complete-toggle="ch1" aria-pressed="false">
+                Mark read
+              </button>
+            </div>
+          </header>
+
+          <div class="prose">
+            <p>
+              Strip away the glowing sci-fi movie trailers and an LLM (Large Language Model) is
+              basically <strong>spicy autocomplete</strong> that read half the internet, practiced
+              guessing the next word a zillion times, and accidentally got really good at coding,
+              explaining taxes, and writing haikus about toast.
+            </p>
+            <p>
+              It does <strong>not</strong> read letters like you do. It chops your sentence into
+              bite-sized LEGO bricks called <strong>tokens</strong> (whole short words like
+              <code>cat</code>, or chunks like <code>auto</code> + <code>complete</code>). Each
+              token gets mapped to a list of numbers called an <strong>embedding</strong> —
+              basically GPS coordinates in "meaning space," where <em>cat</em> parks closer to
+              <em>kitten</em> than to <em>carburetor</em>.
+            </p>
+            <p>
+              Next, a stack of math layers uses <strong>attention</strong> (think neon highlighters)
+              to check which earlier tokens matter most right now. At the very end, the model
+              outputs a raw confidence score — a <strong>logit</strong> — for every token in its
+              vocabulary. Softmax turns those logits into probabilities that sum to 100%, and
+              <strong>temperature</strong> controls how adventurous the dice roll is.
+            </p>
+
+            <div class="callout callout-violet">
+              <span class="callout-title">Wait — low temperature vs high temperature?</span>
+              Temperature <code>0.1</code> makes the model a paranoid accountant who almost always
+              picks the #1 safest token. Temperature <code>1.0</code> follows its natural odds.
+              Temperature <code>1.8</code> is a caffeinated raccoon throwing darts at the
+              dictionary. Same brain, totally different spice level.
+            </div>
+          </div>
+
+          <section class="lab" aria-labelledby="lab1-title">
+            <div class="lab-head">
+              <h3 class="lab-title" id="lab1-title">Lab 1: Next-Token Probability &amp; Temperature Slider</h3>
+              <span class="lab-tag">Real Softmax Math</span>
+            </div>
+
+            <div class="pill-row" id="ch1-prompts" role="group" aria-label="Choose a prompt"></div>
+
+            <div class="token-strip" id="ch1-tokens" aria-label="Tokenized prompt preview"></div>
+
+            <div class="controls-grid">
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch1-temp">Temperature (T)</label>
+                  <span class="control-val" id="ch1-temp-val">0.80</span>
+                </div>
+                <input id="ch1-temp" type="range" min="0.1" max="2.0" step="0.05" value="0.8">
+                <div class="metric-sub" id="ch1-mood">Balanced Chaos</div>
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <span>Entropy (Surprise)</span>
+                  <span class="control-val" id="ch1-entropy">0.00 bits</span>
+                </div>
+                <div class="metric-sub" id="ch1-picks">Greedy pick: —</div>
+                <div class="metric-sub" id="ch1-eff">Effective choices: —</div>
+              </div>
+            </div>
+
+            <div class="bar-list" id="ch1-bars" aria-live="polite"></div>
+
+            <div class="roll-row">
+              <button type="button" class="btn btn-primary btn-sm" id="ch1-roll">
+                Roll the Dice (Sample Next Token)
+              </button>
+              <button type="button" class="btn btn-sm" id="ch1-clear-rolls">Clear History</button>
+              <span class="roll-output" id="ch1-roll-result">Click roll to sample using current odds.</span>
+            </div>
+            <div class="roll-history" id="ch1-roll-history" aria-label="Sampled token history"></div>
+          </section>
+
+          <div class="chapter-pager">
+            <span></span>
+            <a class="btn btn-sm" href="#ch2">Next: Params, MoE &amp; Mamba →</a>
+          </div>
+        </article>
+
+        <!-- Chapter 2 -->
+        <article class="chapter" id="ch2" data-section="ch2">
+          <header class="chapter-header">
+            <div>
+              <div class="chapter-kicker">Chapter 02</div>
+              <h2>Parameters, 7B vs 30B vs 70B, MoE &amp; Hybrid Mamba</h2>
+            </div>
+            <div class="chapter-meta">
+              <button type="button" class="chapter-check-btn" data-complete-toggle="ch2" aria-pressed="false">
+                Mark read
+              </button>
+            </div>
+          </header>
+
+          <div class="prose">
+            <p>
+              When someone brags about a <strong>7B</strong>, <strong>30B</strong>, or
+              <strong>70B</strong> model, the "B" means <strong>billions of parameters</strong> —
+              tiny numerical dials tuned during training. More dials usually means richer memory
+              and stronger reasoning, right up until your computer runs out of breathing room.
+            </p>
+            <div class="card-grid-3">
+              <div class="mini-card">
+                <h4>Dense <span class="badge badge-amber">All Hands</span></h4>
+                <p>
+                  Every single employee attends every single meeting. A dense 30B model wakes up
+                  all 30 billion dials for <em>every</em> token — smart, predictable, heavy compute.
+                </p>
+              </div>
+              <div class="mini-card">
+                <h4>MoE <span class="badge badge-accent">Specialists</span></h4>
+                <p>
+                  <strong>Mixture-of-Experts</strong> hires 64 specialists and uses a fast router
+                  to wake only 2–4 per token. A <code>30B-A3B</code> model stores 30B dials but only
+                  computes ~3B per word!
+                </p>
+              </div>
+              <div class="mini-card">
+                <h4>Hybrid SSM <span class="badge badge-violet">Sticky Note</span></h4>
+                <p>
+                  Mixes a few classic attention layers with mostly <strong>Mamba / SSM</strong>
+                  recurrent layers. Instead of re-reading every past word, SSM layers carry a tiny
+                  fixed-size O(1) running summary.
+                </p>
+              </div>
+            </div>
+            <div class="callout callout-amber">
+              <span class="callout-title">The catch everyone forgets about MoE</span>
+              Even if 90% of the experts are napping on this token, the next token might wake a
+              different team. So you still need memory (VRAM or RAM) to <strong>store all total
+              parameters</strong> — you only save <em>active compute</em> per token!
+            </div>
+          </div>
+
+          <section class="lab" aria-labelledby="lab2-title">
+            <div class="lab-head">
+              <h3 class="lab-title" id="lab2-title">Lab 2: Dense vs MoE vs Hybrid SSM Explorer</h3>
+              <span class="lab-tag">Interactive Math</span>
+            </div>
+
+            <div class="pill-row" id="ch2-presets" role="group" aria-label="Architecture presets"></div>
+
+            <div class="controls-grid">
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch2-total">Total Parameters (stored)</label>
+                  <span class="control-val" id="ch2-total-val">30 B</span>
+                </div>
+                <input id="ch2-total" type="range" min="4" max="140" step="1" value="30">
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch2-active">Active Params / Token (computed)</label>
+                  <span class="control-val" id="ch2-active-val">3 B</span>
+                </div>
+                <input id="ch2-active" type="range" min="1" max="30" step="0.5" value="3">
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch2-layers">Total Layers</label>
+                  <span class="control-val" id="ch2-layers-val">52 layers</span>
+                </div>
+                <input id="ch2-layers" type="range" min="16" max="96" step="1" value="52">
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch2-attn">Full Attention Layers</label>
+                  <span class="control-val" id="ch2-attn-val">6 attn</span>
+                </div>
+                <input id="ch2-attn" type="range" min="0" max="52" step="1" value="6">
+              </div>
+            </div>
+
+            <div class="pill-row" id="ch2-prec" role="group" aria-label="Storage precision">
+              <button type="button" class="pill" data-prec="0.60" aria-pressed="true">4-bit GGUF (~0.60 B/param)</button>
+              <button type="button" class="pill" data-prec="1.0625" aria-pressed="false">Q8_0 (~1.06 B/param)</button>
+              <button type="button" class="pill" data-prec="2.0" aria-pressed="false">FP16 (2.00 B/param)</button>
+            </div>
+
+            <div class="metrics-row">
+              <div class="metric-box">
+                <div class="metric-label">Total Memory</div>
+                <div class="metric-value" id="ch2-mem">—</div>
+                <div class="metric-sub">All weights stored</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Active Compute</div>
+                <div class="metric-value" id="ch2-active-pct">—</div>
+                <div class="metric-sub" id="ch2-compute-mult">—</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Attention Mix</div>
+                <div class="metric-value" id="ch2-attn-pct">—</div>
+                <div class="metric-sub" id="ch2-ssm-mix">—</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Arch Flavor</div>
+                <div class="metric-value" id="ch2-flavor">—</div>
+                <div class="metric-sub">Auto-classified</div>
+              </div>
+            </div>
+
+            <div class="control-label">
+              <span>Active vs Sleeping Parameters per Token</span>
+              <span class="control-val" id="ch2-bar-caption">—</span>
+            </div>
+            <div class="stacked-bar" aria-label="Active versus sleeping parameters">
+              <div class="seg seg-cyan" id="ch2-seg-active"></div>
+              <div class="seg seg-sleep" id="ch2-seg-sleep"></div>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>Active this token</span>
+              <span class="legend-item"><span class="swatch" style="background:#3e3e3e"></span>Sleeping experts (still stored!)</span>
+            </div>
+
+            <div class="control-label">
+              <span>Layer Blueprint (Attention vs Mamba/SSM Recurrent)</span>
+              <span class="control-val" id="ch2-layer-caption">—</span>
+            </div>
+            <div class="layer-grid" id="ch2-layer-grid" aria-label="Layer architecture map"></div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Full Attention (growing KV-cache)</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--violet)"></span>Mamba / SSM (constant O(1) state)</span>
+            </div>
+
+            <div class="status-banner" id="ch2-verdict"></div>
+          </section>
+
+          <div class="chapter-pager">
+            <a class="btn btn-sm" href="#ch1">← Chapter 1</a>
+            <a class="btn btn-sm" href="#ch3">Next: VRAM &amp; OOM →</a>
+          </div>
+        </article>
+
+        <!-- Chapter 3 -->
+        <article class="chapter" id="ch3" data-section="ch3">
+          <header class="chapter-header">
+            <div>
+              <div class="chapter-kicker">Chapter 03</div>
+              <h2>VRAM: Why Your GPU Keeps Screaming Out-Of-Memory</h2>
+            </div>
+            <div class="chapter-meta">
+              <button type="button" class="chapter-check-btn" data-complete-toggle="ch3" aria-pressed="false">
+                Mark read
+              </button>
+            </div>
+          </header>
+
+          <div class="prose">
+            <p>
+              Running a model locally is mostly a furniture problem. Your computer has three places
+              to put a model's layers, and each one is dramatically slower than the last:
+            </p>
+            <div class="card-grid-3">
+              <div class="mini-card">
+                <h4>VRAM = Your Desk <span class="badge badge-accent">Blazing</span></h4>
+                <p>
+                  Lives right beside the GPU cores. Tiny surface area (often 8 GB on consumer GPUs),
+                  absurd bandwidth. Anything on the desk flies.
+                </p>
+              </div>
+              <div class="mini-card">
+                <h4>RAM = The Closet <span class="badge badge-amber">Slower</span></h4>
+                <p>
+                  Much roomier (16–64 GB), but every byte shuttles across the PCIe hallway or gets
+                  chewed by the CPU. Good for overflow and napping MoE experts.
+                </p>
+              </div>
+              <div class="mini-card">
+                <h4>NVMe = Warehouse <span class="badge badge-coral">Patient</span></h4>
+                <p>
+                  Huge storage in another ZIP code. Streaming shards off SSD lets a tiny rig
+                  <em>survive</em> a giant model — just don't expect sports-car speed.
+                </p>
+              </div>
+            </div>
+            <p>
+              That is why a 2012 toaster isn't running a 405B model at 120 tokens/sec. Every single
+              generated token has to stream the active weights through memory bandwidth — physics
+              charges a toll at the door. Metamorphosis's Rust solver reserves ~512 MiB of CUDA
+              overhead (when free VRAM exceeds 1 GiB) and caps safe system RAM use at 82% so your
+              OS doesn't freeze into a modern-art sculpture.
+            </p>
+          </div>
+
+          <section class="lab" aria-labelledby="lab3-title">
+            <div class="lab-head">
+              <h3 class="lab-title" id="lab3-title">Lab 3: VRAM ↔ RAM ↔ NVMe Tier Calculator</h3>
+              <span class="lab-tag">Mirrors solver.rs</span>
+            </div>
+
+            <div class="controls-grid">
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch3-size">Model Size</label>
+                  <span class="control-val" id="ch3-size-val">30 B</span>
+                </div>
+                <input id="ch3-size" type="range" min="3" max="120" step="1" value="30">
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch3-quant">Quantization</label>
+                  <span class="control-val" id="ch3-quant-val">Q4 (0.60 B/p)</span>
+                </div>
+                <select id="ch3-quant">
+                  <option value="2.0">FP16 — Full Half Precision (2.00 B/param)</option>
+                  <option value="1.0625">Q8_0 — High Quality 8-bit (1.06 B/param)</option>
+                  <option value="0.60" selected>Q4 / GGUF — Sweet Spot 4-bit (0.60 B/param)</option>
+                  <option value="0.39">IQ3_XXS — Tight Squeeze ~3-bit (0.39 B/param)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch3-vram">GPU Free VRAM</label>
+                  <span class="control-val" id="ch3-vram-val">8 GB</span>
+                </div>
+                <input id="ch3-vram" type="range" min="0" max="96" step="1" value="8">
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch3-ram">Available System RAM</label>
+                  <span class="control-val" id="ch3-ram-val">32 GB</span>
+                </div>
+                <input id="ch3-ram" type="range" min="8" max="256" step="4" value="32">
+              </div>
+            </div>
+
+            <div class="pill-row" id="ch3-arch" role="group" aria-label="Model architecture for KV reserve">
+              <button type="button" class="pill" data-arch="dense" aria-pressed="true">Dense (all attention layers)</button>
+              <button type="button" class="pill" data-arch="hybrid" aria-pressed="false">Hybrid SSM-MoE (~12% attn layers)</button>
+            </div>
+
+            <div class="control-label">
+              <span>Layer Placement Across Memory Tiers</span>
+              <span class="control-val" id="ch3-layer-split">—</span>
+            </div>
+            <div class="stacked-bar" aria-label="Stacked VRAM, RAM, and NVMe tier allocation">
+              <div class="seg seg-cyan" id="ch3-seg-vram"></div>
+              <div class="seg seg-amber" id="ch3-seg-ram"></div>
+              <div class="seg seg-coral" id="ch3-seg-nvme"></div>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>VRAM Hot (Desk)</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Pinned RAM (Closet)</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--coral)"></span>NVMe Stream (Warehouse)</span>
+            </div>
+
+            <div class="metrics-row">
+              <div class="metric-box">
+                <div class="metric-label">Weight Size</div>
+                <div class="metric-value" id="ch3-weights-gb">—</div>
+                <div class="metric-sub" id="ch3-layers-sub">—</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">KV + SSM State</div>
+                <div class="metric-value" id="ch3-state-gb">—</div>
+                <div class="metric-sub">16K ctx · q8_0</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">VRAM / RAM Budget</div>
+                <div class="metric-value" id="ch3-budgets">—</div>
+                <div class="metric-sub">0.5 GiB CUDA · 82% RAM</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Suggested Backend</div>
+                <div class="metric-value" id="ch3-backend">—</div>
+                <div class="metric-sub">From solver rules</div>
+              </div>
+            </div>
+
+            <div class="status-banner" id="ch3-verdict" aria-live="polite"></div>
+          </section>
+
+          <div class="chapter-pager">
+            <a class="btn btn-sm" href="#ch2">← Chapter 2</a>
+            <a class="btn btn-sm" href="#ch4">Next: Quantization Pizza →</a>
+          </div>
+        </article>
+
+        <!-- Chapter 4 -->
+        <article class="chapter" id="ch4" data-section="ch4">
+          <header class="chapter-header">
+            <div>
+              <div class="chapter-kicker">Chapter 04</div>
+              <h2>Quantization Explained Like Pizza Slices</h2>
+            </div>
+            <div class="chapter-meta">
+              <button type="button" class="chapter-check-btn" data-complete-toggle="ch4" aria-pressed="false">
+                Mark read
+              </button>
+            </div>
+          </header>
+
+          <div class="prose">
+            <p>
+              <strong>Quantization</strong> sounds terrifying until you picture a pizza. A model
+              trained in <strong>FP16</strong> tracks every weight using 16 bits of precision —
+              like ordering a giant gourmet pie measured down to individual sesame seeds. Shrinking
+              it to <strong>4-bit</strong> rounds those numbers into coarser buckets so the entire
+              model fits on a much smaller table (your GPU!).
+            </p>
+            <p>
+              If you hack blindly, you scrape off the cheese and pepperoni along with the extra
+              crust. That is why modern formats get clever: <strong>MXFP4/NVFP4</strong> packs
+              micro-scaled 4-bit floats for GPUs with native FP4 tensor cores,
+              <strong>EXL3</strong> uses trellis quantization tuned for GPU speed, and
+              <strong>AWQ + GGUF Hybrid</strong> inspects real activations to spot the VIP
+              "topping" channels (like attention layers) and keeps them sharper while trimming
+              boring crust weights down smaller.
+            </p>
+            <div class="callout callout-green">
+              <span class="callout-title">Memory math ≠ hardware magic</span>
+              Cutting bits in half always cuts disk/VRAM footprint roughly in half. Getting a
+              <em>speed</em> boost requires your runtime and GPU to actually understand that format
+              (for example, native FP4 executes directly on Blackwell GPUs; older cards unpack it
+              in software).
+            </div>
+          </div>
+
+          <section class="lab" aria-labelledby="lab4-title">
+            <div class="lab-head">
+              <h3 class="lab-title" id="lab4-title">Lab 4: Precision vs Memory Visualizer</h3>
+              <span class="lab-tag">Bit-Width Explorer</span>
+            </div>
+
+            <div class="pill-row" id="ch4-sizes" role="group" aria-label="Choose model size">
+              <button type="button" class="pill" data-size="7" aria-pressed="false">7B Model</button>
+              <button type="button" class="pill" data-size="30" aria-pressed="true">30B Model</button>
+              <button type="button" class="pill" data-size="70" aria-pressed="false">70B Model</button>
+            </div>
+
+            <div class="format-grid" id="ch4-formats" role="group" aria-label="Quantization formats"></div>
+
+            <div class="metrics-row">
+              <div class="metric-box">
+                <div class="metric-label">Weight Footprint</div>
+                <div class="metric-value" id="ch4-footprint">—</div>
+                <div class="metric-sub" id="ch4-saved">—</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Bits / Weight</div>
+                <div class="metric-value" id="ch4-bpw">—</div>
+                <div class="metric-sub">Incl. scale overhead</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Compression</div>
+                <div class="metric-value" id="ch4-ratio">—</div>
+                <div class="metric-sub">vs FP16 baseline</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">8 GB VRAM Fit?</div>
+                <div class="metric-value" id="ch4-fit">—</div>
+                <div class="metric-sub">Weights only (~7.5 GiB desk)</div>
+              </div>
+            </div>
+
+            <div class="pizza-panel">
+              <div class="pizza-header">
+                <strong id="ch4-grid-title">16-Bit Budget Grid</strong>
+                <span id="ch4-grid-note">—</span>
+              </div>
+              <div class="bit-grid" id="ch4-bit-grid" aria-label="16-bit precision grid"></div>
+              <div class="legend-row" style="margin-bottom:0;margin-top:10px;">
+                <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>Core weight bits</span>
+                <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Scale / metadata bits</span>
+                <span class="legend-item"><span class="swatch" style="background:var(--green)"></span>Protected salient channels</span>
+                <span class="legend-item"><span class="swatch" style="background:#141414;border:1px solid var(--border)"></span>Saved space</span>
+              </div>
+            </div>
+
+            <div class="bar-list" id="ch4-compare-bars" aria-label="Footprint comparison across all formats"></div>
+
+            <div class="status-banner" id="ch4-notes" aria-live="polite"></div>
+          </section>
+
+          <div class="chapter-pager">
+            <a class="btn btn-sm" href="#ch3">← Chapter 3</a>
+            <a class="btn btn-sm" href="#ch5">Next: KV-Cache &amp; Context →</a>
+          </div>
+        </article>
+
+        <!-- Chapter 5 -->
+        <article class="chapter" id="ch5" data-section="ch5">
+          <header class="chapter-header">
+            <div>
+              <div class="chapter-kicker">Chapter 05</div>
+              <h2>KV-Cache &amp; Context Windows (Why Chatting Long Eats Memory)</h2>
+            </div>
+            <div class="chapter-meta">
+              <button type="button" class="chapter-check-btn" data-complete-toggle="ch5" aria-pressed="false">
+                Mark read
+              </button>
+            </div>
+          </header>
+
+          <div class="prose">
+            <p>
+              Model weights are the <em>rent</em> you pay just to open the shop. The
+              <strong>KV-cache</strong> is the giant pile of sticky notes the model saves while
+              reading your chat history. For every new token, each classic attention layer stores a
+              <strong>Key</strong> and a <strong>Value</strong> vector for every past token so it
+              doesn't have to recompute the whole conversation from scratch.
+            </p>
+            <p>
+              That means KV-cache grows <strong>linearly</strong> with context length. Paste a
+              novel, multiply by 52 attention layers, and suddenly your once-cozy 8 GB GPU is
+              evicting furniture into RAM.
+            </p>
+            <p>
+              Enter <strong>Hybrid Mamba-SSM</strong> architectures! Instead of giving all 52
+              layers a growing sticky-note binder, a hybrid keeps full attention on just
+              <strong>6 layers</strong> and runs <strong>46 SSM layers</strong> with a tiny fixed
+              recurrent state (<code>~4 MiB</code> per layer in Metamorphosis's solver estimate —
+              flat whether your chat is 4K or 128K tokens!).
+            </p>
+          </div>
+
+          <section class="lab" aria-labelledby="lab5-title">
+            <div class="lab-head">
+              <h3 class="lab-title" id="lab5-title">Lab 5: Context-Length Memory &amp; SSM Savings Estimator</h3>
+              <span class="lab-tag">Exact solver.rs Formula</span>
+            </div>
+
+            <div class="controls-grid">
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="ch5-ctx">Context Length</label>
+                  <span class="control-val" id="ch5-ctx-val">32,768 tokens (32K)</span>
+                </div>
+                <input id="ch5-ctx" type="range" min="4" max="128" step="4" value="32">
+              </div>
+              <div class="control-group">
+                <div class="control-label">
+                  <span>KV-Cache Quantization</span>
+                  <span class="control-val" id="ch5-kvq-val">q8_0</span>
+                </div>
+                <div class="pill-row" id="ch5-kvq" style="margin-bottom:0;" role="group" aria-label="KV cache quantization">
+                  <button type="button" class="pill" data-kvq="f16" aria-pressed="false">f16 (2.0 B)</button>
+                  <button type="button" class="pill" data-kvq="q8_0" aria-pressed="true">q8_0 (1.06 B)</button>
+                  <button type="button" class="pill" data-kvq="q4_0" aria-pressed="false">q4_0 (0.56 B)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pill-row" id="ch5-model" role="group" aria-label="Hidden dimension preset">
+              <button type="button" class="pill" data-hidden="4096" aria-pressed="false">8B-class (hidden 4096)</button>
+              <button type="button" class="pill" data-hidden="6144" aria-pressed="true">30B-class (hidden 6144)</button>
+              <button type="button" class="pill" data-hidden="8192" aria-pressed="false">70B-class (hidden 8192)</button>
+            </div>
+
+            <div class="metrics-row-3">
+              <div class="metric-box">
+                <div class="metric-label">Full Transformer (52 Attn)</div>
+                <div class="metric-value" id="ch5-full">—</div>
+                <div class="metric-sub">0 SSM layers</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Hybrid SSM (6 Attn + 46 SSM)</div>
+                <div class="metric-value" id="ch5-hybrid">—</div>
+                <div class="metric-sub" id="ch5-ssm-flat">184.0 MiB flat SSM state</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Memory Saved</div>
+                <div class="metric-value" id="ch5-saved-pct" style="color:var(--green);">—</div>
+                <div class="metric-sub" id="ch5-saved-abs">—</div>
+              </div>
+            </div>
+
+            <div class="bar-list" aria-label="KV cache comparison bars">
+              <div class="bar-row bar-row-wide">
+                <span class="bar-name">Full (52 attn)</span>
+                <div class="bar-track"><div class="bar-fill bar-fill-amber" id="ch5-bar-full"></div></div>
+                <span class="bar-stat" id="ch5-stat-full">—</span>
+              </div>
+              <div class="bar-row bar-row-wide">
+                <span class="bar-name">Hybrid (6+46 SSM)</span>
+                <div class="bar-track"><div class="bar-fill bar-fill-violet" id="ch5-bar-hybrid"></div></div>
+                <span class="bar-stat" id="ch5-stat-hybrid">—</span>
+              </div>
+            </div>
+
+            <div class="chart-box">
+              <div class="control-label" style="margin-bottom:6px;">
+                <span>Growth Curve: 4K → 128K Tokens</span>
+                <span class="control-val" id="ch5-formula-note">—</span>
+              </div>
+              <canvas id="ch5-canvas" width="640" height="190" style="width:100%;height:auto;display:block;" role="img" aria-label="KV-cache memory scaling chart from 4K to 128K tokens"></canvas>
+            </div>
+          </section>
+
+          <div class="chapter-pager">
+            <a class="btn btn-sm" href="#ch4">← Chapter 4</a>
+            <a class="btn btn-sm" href="#ch6">Next: Unifying Engines &amp; CUDA →</a>
+          </div>
+        </article>
+
+        <!-- Chapter 6 -->
+        <article class="chapter" id="ch6" data-section="ch6">
+          <header class="chapter-header">
+            <div>
+              <div class="chapter-kicker">Chapter 06</div>
+              <h2>Unifying Engines &amp; Custom CUDA Kernels</h2>
+            </div>
+            <div class="chapter-meta">
+              <button type="button" class="chapter-check-btn" data-complete-toggle="ch6" aria-pressed="false">
+                Mark read
+              </button>
+            </div>
+          </header>
+
+          <div class="prose">
+            <p>
+              No single inference engine wins at everything. Picking just one is like trying to
+              cook Thanksgiving dinner with only a butter knife. <strong>Metamorphosis
+              (<code>morph</code>)</strong> does not rewrite every engine from scratch — it wraps
+              them behind one hardware probe, one Rust tier solver, one CLI, and one local
+              OpenAI-compatible FastAPI router.
+            </p>
+            <div class="engine-grid">
+              <div class="mini-card">
+                <h4>Hugging Face Transformers <span class="badge">Reference</span></h4>
+                <p>First-day support for brand-new research architectures and safetensors checkpoints.</p>
+              </div>
+              <div class="mini-card">
+                <h4>llama.cpp (GGUF) <span class="badge badge-accent">Workhorse</span></h4>
+                <p>Runs practically everywhere — CPU, consumer GPU, WSL2, and mixed VRAM/RAM splits.</p>
+              </div>
+              <div class="mini-card">
+                <h4>ExLlamaV3 (EXL3) <span class="badge badge-green">GPU Fit</span></h4>
+                <p>Slick, low-bit trellis quantization built to fly when the whole model fits on your desk.</p>
+              </div>
+              <div class="mini-card">
+                <h4>KTransformers <span class="badge badge-violet">MoE Split</span></h4>
+                <p>Keeps hot attention layers on GPU while chewing sleeping MoE experts in fast system RAM.</p>
+              </div>
+              <div class="mini-card">
+                <h4>vLLM &amp; SGLang <span class="badge badge-amber">Server</span></h4>
+                <p>Multi-user throughput monsters with paged/hierarchical KV offload (LMCache &amp; HiCache).</p>
+              </div>
+              <div class="mini-card">
+                <h4>AirLLM Stream <span class="badge badge-coral">Experiment</span></h4>
+                <p>Async Rust <code>tokio</code> + <code>memmap2</code> ring-buffer shard streaming when a giant model overflows RAM too.</p>
+              </div>
+            </div>
+
+            <div class="callout callout-violet">
+              <span class="callout-title">About the opt-in <code>--experimental-cuda</code> track</span>
+              By default, Metamorphosis never tries to invent custom CUDA kernels — it orchestrates
+              battle-tested runtimes safely. Passing <code>--experimental-cuda</code> (or setting
+              <code>MORPH_EXPERIMENTAL_CUDA=1</code>) explicitly opts into probing optional custom
+              CUDA kernel builds when you want to tinker. If no toolchain or GPU is present, it
+              reports status honestly and keeps running without crashing or pretending it worked.
+            </div>
+          </div>
+
+          <section class="lab" aria-labelledby="lab6-title">
+            <div class="lab-head">
+              <h3 class="lab-title" id="lab6-title">Lab 6: Interactive Engine Picker &amp; Snippet Builder</h3>
+              <span class="lab-tag">Copyable CLI + SDK</span>
+            </div>
+
+            <div class="picker-grid">
+              <div class="picker-box">
+                <div class="picker-label">1. Your Hardware Rig</div>
+                <div class="pill-row" id="ch6-hw" style="margin-bottom:0;" role="group" aria-label="Choose hardware"></div>
+              </div>
+              <div class="picker-box">
+                <div class="picker-label">2. Your Main Goal</div>
+                <div class="pill-row" id="ch6-goal" style="margin-bottom:0;" role="group" aria-label="Choose goal"></div>
+              </div>
+            </div>
+
+            <label class="checkbox-row" for="ch6-exp-cuda">
+              <input type="checkbox" id="ch6-exp-cuda">
+              <span>Include opt-in <code>--experimental-cuda</code> flag in generated CLI/SDK snippets</span>
+            </label>
+
+            <div class="metrics-row-3">
+              <div class="metric-box">
+                <div class="metric-label">Recommended Backend</div>
+                <div class="metric-value" id="ch6-rec-backend">—</div>
+                <div class="metric-sub" id="ch6-rec-mode">—</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Recommended Format</div>
+                <div class="metric-value" id="ch6-rec-format">—</div>
+                <div class="metric-sub" id="ch6-rec-quant">—</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Solver Preset</div>
+                <div class="metric-value" id="ch6-rec-preset">—</div>
+                <div class="metric-sub">Honest plan first</div>
+              </div>
+            </div>
+
+            <div class="status-banner" id="ch6-rec-reason" aria-live="polite"></div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span>morph CLI snippet (local only)</span>
+                <button type="button" class="copy-btn" data-copy-target="ch6-cli-code">Copy CLI</button>
+              </div>
+              <pre><code id="ch6-cli-code"></code></pre>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span>Python SDK snippet</span>
+                <button type="button" class="copy-btn" data-copy-target="ch6-py-code">Copy Python</button>
+              </div>
+              <pre><code id="ch6-py-code"></code></pre>
+            </div>
+          </section>
+
+          <div class="chapter-pager">
+            <a class="btn btn-sm" href="#ch5">← Chapter 5</a>
+            <a class="btn btn-sm" href="#quiz">Take the Self-Check Quiz →</a>
+          </div>
+        </article>
+
+        <!-- Self-Check Quiz -->
+        <article class="chapter" id="quiz" data-section="quiz">
+          <header class="chapter-header">
+            <div>
+              <div class="chapter-kicker">Final Checkpoint</div>
+              <h2>End-of-Book Self-Check Quiz</h2>
+            </div>
+            <div class="chapter-meta">
+              <span class="badge badge-green" id="quiz-badge">0 / 6</span>
+            </div>
+          </header>
+
+          <div class="quiz-summary">
+            <div>
+              <div class="quiz-score-text" id="quiz-score">0 / 6 answered · 0 correct</div>
+              <div class="quiz-verdict" id="quiz-verdict">
+                Six quick questions — one per chapter. Zero grading curve, maximum bragging rights.
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm" id="quiz-reset">Reset Quiz</button>
+          </div>
+
+          <div class="quiz-list" id="quiz-list"></div>
+        </article>
+
+        <footer class="book-footer">
+          <span>AI &amp; Generative LLMs for Idiots · Original free guide bundled with Metamorphosis (<code>morph</code>)</span>
+          <span><a href="#top">Back to top ↑</a> · <a href="/">Telemetry HUD</a></span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script src="./book.js" defer></script>
+</body>
+</html>
