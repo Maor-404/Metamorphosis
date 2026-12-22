@@ -37,6 +37,15 @@ fn run_quick_bench_json() -> PyResult<String> {
     to_json_py(&bench_profile)
 }
 
+fn parse_json_object<T: serde::de::DeserializeOwned>(raw: &str, label: &str) -> Result<T, String> {
+    let val: serde_json::Value =
+        serde_json::from_str(raw).map_err(|err| format!("invalid {label}: {err}"))?;
+    if !val.is_object() {
+        return Err(format!("invalid {label}: expected a JSON object"));
+    }
+    serde_json::from_value(val).map_err(|err| format!("invalid {label}: {err}"))
+}
+
 #[pyfunction]
 #[pyo3(signature = (model_json, hw_json, mode, draft_model_mb = 0))]
 fn solve_tier_plan_json(
@@ -45,10 +54,10 @@ fn solve_tier_plan_json(
     mode: &str,
     draft_model_mb: u64,
 ) -> PyResult<String> {
-    let model: ModelMeta = serde_json::from_str(model_json)
-        .map_err(|err| PyValueError::new_err(format!("invalid model_json: {err}")))?;
-    let hw: HardwareProfile = serde_json::from_str(hw_json)
-        .map_err(|err| PyValueError::new_err(format!("invalid hw_json: {err}")))?;
+    let model: ModelMeta =
+        parse_json_object(model_json, "model_json").map_err(PyValueError::new_err)?;
+    let hw: HardwareProfile =
+        parse_json_object(hw_json, "hw_json").map_err(PyValueError::new_err)?;
     let solve_mode = SolveMode::parse(mode).map_err(PyValueError::new_err)?;
     let plan = solve_plan(&hw, &model, solve_mode, draft_model_mb);
     to_json_py(&plan)
@@ -102,4 +111,32 @@ fn _morph_runtime(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(simulate_ring_buffer_json, m)?)?;
     m.add_class::<PyShardRingBuffer>()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_json_object_rejects_non_objects_and_accepts_object() {
+        for raw in ["[]", "null", "123", "\"str\""] {
+            let err = parse_json_object::<ModelMeta>(raw, "model_json")
+                .expect_err(&format!("expected {raw} to be rejected"));
+            assert!(
+                err.contains("expected a JSON object"),
+                "unexpected error for {raw}: {err}"
+            );
+            assert!(
+                err.contains("model_json"),
+                "expected label in error for {raw}: {err}"
+            );
+        }
+
+        let err = parse_json_object::<HardwareProfile>("[]", "hw_json")
+            .expect_err("expected [] to be rejected for hw_json");
+        assert_eq!(err, "invalid hw_json: expected a JSON object");
+
+        let parsed = parse_json_object::<ModelMeta>("{}", "model_json");
+        assert!(parsed.is_ok(), "expected {{}} to be accepted: {parsed:?}");
+    }
 }

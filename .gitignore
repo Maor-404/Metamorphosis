@@ -1,0 +1,12 @@
+/target/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+/dist/
+/build/
+kernels/experimental_cuda/build/
+*.so
+.venv/
+.ruff_cache/
+.mypy_cache/
