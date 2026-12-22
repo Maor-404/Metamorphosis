@@ -60,6 +60,20 @@ flowchart TD
 
 ---
 
+## Install from PyPI
+
+```bash
+pip install metamorphosis-core            # core (CLI + SDK + native Rust probe/solver)
+pip install "metamorphosis-core[llamacpp]" # add a backend extra: hf, llamacpp, exl3, ktransformers, vllm, sglang, lmcache
+```
+
+```python
+import metamorphosis_core as morph
+print(morph.probe())
+```
+
+Prebuilt abi3 wheels (Python 3.11+) are published for Linux x86_64/aarch64, macOS and Windows; other platforms build from the sdist (requires Rust).
+
 ## Quickstart
 
 Requires **Python 3.11+**. Installing the Rust toolchain and `maturin` compiles the native `_morph_runtime` extension; without it, the package still runs via `_native_fallback.py`.

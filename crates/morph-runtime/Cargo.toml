@@ -13,7 +13,7 @@ default = []
 extension-module = ["pyo3/extension-module"]
 
 [dependencies]
-pyo3 = "0.30"
+pyo3 = { version = "0.30", features = ["abi3-py311"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "fs", "sync", "macros"] }
 memmap2 = "0.9"
 serde = { version = "1", features = ["derive"] }
